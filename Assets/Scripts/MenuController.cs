@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public class MenuController : MonoBehaviour
 {
-    public ProceduralLevelGenerator levelGenerator; // Campo público
+    public LevelManager levelManager; // Cambiado de ProceduralLevelGenerator a LevelManager
     private SokobanSolver solver;
     private SokobanUI uiController;
     private bool isSolving = false;
@@ -13,6 +13,12 @@ public class MenuController : MonoBehaviour
     {
         solver = gameObject.AddComponent<SokobanSolver>();
         uiController = FindObjectOfType<SokobanUI>();
+        
+        // Busca el LevelManager si no está asignado
+        if (levelManager == null)
+        {
+            levelManager = FindObjectOfType<LevelManager>();
+        }
     }
 
     public void OnResetLevel()
@@ -23,9 +29,41 @@ public class MenuController : MonoBehaviour
             isSolving = false;
         }
         
-        levelGenerator.GenerateProceduralLevel();
+        levelManager.ReloadCurrentLevel();
         
         // Resetea contadores de UI
+        if (uiController != null)
+        {
+            uiController.ResetCounters();
+        }
+    }
+
+    public void OnNextLevel()
+    {
+        if (isSolving)
+        {
+            StopAllCoroutines();
+            isSolving = false;
+        }
+        
+        levelManager.LoadNextLevel();
+        
+        if (uiController != null)
+        {
+            uiController.ResetCounters();
+        }
+    }
+
+    public void OnPreviousLevel()
+    {
+        if (isSolving)
+        {
+            StopAllCoroutines();
+            isSolving = false;
+        }
+        
+        levelManager.LoadPreviousLevel();
+        
         if (uiController != null)
         {
             uiController.ResetCounters();
@@ -49,8 +87,15 @@ public class MenuController : MonoBehaviour
         isSolving = true;
 
         // Obtiene el estado actual del nivel
-        var levelData = levelGenerator.GetCurrentLevelData();
-        var goalPositions = levelGenerator.GetGoalPositions();
+        var levelData = levelManager.GetCurrentLevelData();
+        var goalPositions = levelManager.GetGoalPositions();
+
+        if (levelData == null || goalPositions == null)
+        {
+            Debug.LogError("No hay nivel cargado");
+            isSolving = false;
+            yield break;
+        }
 
         // Encuentra el jugador y las cajas actuales
         var player = GameObject.FindGameObjectWithTag("Player");
@@ -103,16 +148,12 @@ public class MenuController : MonoBehaviour
     private IEnumerator ExecuteMove(PlayerController playerController, Vector2Int direction)
     {
         // Convierte la dirección a Vector3 y ejecuta el movimiento
-        Vector3 movement = new Vector3(direction.x, 0, -direction.y); // Nota: y negativo porque el grid es invertido
+        Vector3 movement = new Vector3(direction.x, 0, -direction.y);
         
-        // Accede al método privado a través de reflexión o mejor aún, 
-        // hacemos el movimiento manualmente simulando la entrada
-        
-        // Esperamos a que el jugador termine de moverse
+        // Accede al método privado mediante reflexión
         var isMovingField = typeof(PlayerController).GetField("ismoving", 
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         
-        // Llama al método tryTomMove mediante reflexión
         var tryMoveMethod = typeof(PlayerController).GetMethod("tryTomMove",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         
@@ -130,7 +171,7 @@ public class MenuController : MonoBehaviour
 
     private Vector2Int WorldToGrid(Vector3 worldPos)
     {
-        float cellSize = levelGenerator.cellSize;
+        float cellSize = levelManager.cellSize;
         int x = Mathf.RoundToInt(worldPos.x / cellSize);
         int y = Mathf.RoundToInt(-worldPos.z / cellSize);
         return new Vector2Int(x, y);

@@ -1,16 +1,17 @@
-using UnityEditor.PackageManager;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
-    public static Color NormalColor = new Color(1f, 0.63f, 0f, 1f); // Naranja (255/255, 160/255, 0/255, 255/255)
-    public static Color HighlightColor = new Color(0f, 1f, 0.17f, 1f); // Verde (0/255, 255/255, 43/255, 255/255)
+    public static Color NormalColor = new Color(1f, 0.63f, 0f, 1f); // Naranja
+    public static Color HighlightColor = new Color(0f, 1f, 0.17f, 1f); // Verde
+    
+    public LevelManager levelManager; // Referencia al LevelManager
+    
     public void Awake()
     {
         if(Instance == null)
         {
-           
             DontDestroyOnLoad(gameObject);
             Instance = this;
         }
@@ -18,12 +19,20 @@ public class GameManager : MonoBehaviour
         {
             Destroy(gameObject);
         }
+
+        // Busca el LevelManager si no está asignado
+        if (levelManager == null)
+        {
+            levelManager = FindObjectOfType<LevelManager>();
+        }
     }
+    
     public void CheckWinCondition()
     {
-        var num = 0; ;
+        var num = 0;
         var boxArray = GameObject.FindGameObjectsWithTag("Box");
-        var golArray = GameObject.FindGameObjectsWithTag("Goal");
+        var goalArray = GameObject.FindGameObjectsWithTag("Goal");
+        
         foreach(var box in boxArray)
         {
             if(box.GetComponent<BoxController>().OnGoal)
@@ -31,11 +40,24 @@ public class GameManager : MonoBehaviour
                 num++;
             }
         }
-        if (num == golArray.Length)
+        
+        if (num == goalArray.Length)
         {
-            Debug.Log("¡GANASTE!");
+            Debug.Log($"¡GANASTE el nivel {levelManager?.GetCurrentLevelName()}!");
+            
+            // Auto-carga el siguiente nivel después de 2 segundos
+            if (levelManager != null)
+            {
+                Invoke(nameof(LoadNextLevel), 2f);
+            }
         }
-       
     }
 
+    private void LoadNextLevel()
+    {
+        if (levelManager != null)
+        {
+            levelManager.LoadNextLevel();
+        }
+    }
 }

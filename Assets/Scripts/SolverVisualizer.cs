@@ -8,7 +8,7 @@ using System.Collections.Generic;
 /// </summary>
 public class SolverVisualizer : MonoBehaviour
 {
-    public ProceduralLevelGenerator levelGenerator;
+    public LevelManager levelManager; // Cambiado de ProceduralLevelGenerator a LevelManager
     public float moveDelay = 0.3f; // Delay entre movimientos
     public bool showDebugPath = true;
     
@@ -17,6 +17,12 @@ public class SolverVisualizer : MonoBehaviour
 
     private void Start()
     {
+        // Busca el LevelManager si no está asignado
+        if (levelManager == null)
+        {
+            levelManager = FindObjectOfType<LevelManager>();
+        }
+
         // Crea un LineRenderer para visualizar el camino
         if (showDebugPath)
         {
@@ -31,6 +37,7 @@ public class SolverVisualizer : MonoBehaviour
         }
     }
 
+    // Método público para usar en OnClick del Inspector
     public void VisualizeSolution()
     {
         StartCoroutine(ShowSolutionPath());
@@ -38,13 +45,29 @@ public class SolverVisualizer : MonoBehaviour
 
     private IEnumerator ShowSolutionPath()
     {
-        var levelData = levelGenerator.GetCurrentLevelData();
-        var goalPositions = levelGenerator.GetGoalPositions();
+        if (levelManager == null)
+        {
+            Debug.LogError("SolverVisualizer: levelManager no está asignado");
+            yield break;
+        }
+
+        var levelData = levelManager.GetCurrentLevelData();
+        var goalPositions = levelManager.GetGoalPositions();
         
+        if (levelData == null || goalPositions == null)
+        {
+            Debug.LogError("SolverVisualizer: No hay datos de nivel válidos");
+            yield break;
+        }
+
         var player = GameObject.FindGameObjectWithTag("Player");
         var boxes = GameObject.FindGameObjectsWithTag("Box");
 
-        if (player == null) yield break;
+        if (player == null)
+        {
+            Debug.LogError("SolverVisualizer: No se encontró el jugador");
+            yield break;
+        }
 
         Vector2Int playerPos = WorldToGrid(player.transform.position);
         List<Vector2Int> boxPositions = new List<Vector2Int>();
@@ -75,7 +98,7 @@ public class SolverVisualizer : MonoBehaviour
         Vector3 currentPos = player.transform.position;
         foreach (var move in solution)
         {
-            Vector3 movement = new Vector3(move.x, 0, -move.y) * levelGenerator.cellSize;
+            Vector3 movement = new Vector3(move.x, 0, -move.y) * levelManager.cellSize;
             currentPos += movement;
             currentPath.Add(currentPos);
         }
@@ -103,7 +126,7 @@ public class SolverVisualizer : MonoBehaviour
 
     private Vector2Int WorldToGrid(Vector3 worldPos)
     {
-        float cellSize = levelGenerator.cellSize;
+        float cellSize = levelManager.cellSize;
         int x = Mathf.RoundToInt(worldPos.x / cellSize);
         int y = Mathf.RoundToInt(-worldPos.z / cellSize);
         return new Vector2Int(x, y);

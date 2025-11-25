@@ -10,9 +10,16 @@ public class SokobanUI : MonoBehaviour
     public TextMeshProUGUI pushesText;
     public TextMeshProUGUI boxesOnGoalText;
     public TextMeshProUGUI levelStatusText;
+    public TextMeshProUGUI levelInfoText; // Nuevo: muestra nombre y número del nivel
     
     private int totalMoves = 0;
     private int totalPushes = 0;
+    private LevelManager levelManager;
+
+    private void Start()
+    {
+        levelManager = FindObjectOfType<LevelManager>();
+    }
 
     private void Update()
     {
@@ -44,10 +51,16 @@ public class SokobanUI : MonoBehaviour
         if (boxesOnGoalText != null)
             boxesOnGoalText.text = $"Cajas en meta: {boxesOnGoal}/{boxes.Length}";
         
+        // Información del nivel
+        if (levelInfoText != null && levelManager != null)
+        {
+            levelInfoText.text = $"Nivel {levelManager.GetCurrentLevelIndex() + 1}/{levelManager.GetTotalLevelCount()}: {levelManager.GetCurrentLevelName()} ({levelManager.GetCurrentLevelDifficulty()})";
+        }
+        
         if (levelStatusText != null)
         {
             if (boxesOnGoal == boxes.Length && boxes.Length > 0)
-                levelStatusText.text = "¡NIVEL COMPLETADO! ??";
+                levelStatusText.text = "¡Nivel completado!";
             else
                 levelStatusText.text = "Jugando...";
         }
