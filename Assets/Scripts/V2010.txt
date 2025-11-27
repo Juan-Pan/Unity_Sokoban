@@ -1,0 +1,327 @@
+Level: caleb-01 | RlUUdLLrdD
+
+   ###
+   #.#
+#### #
+#. $$###
+### @$.#
+  #$####
+  #.#
+  ###
+
+
+Level: caleb-02 | DRdRRUrDllluRRlllldRRRdrUrUdlluR
+
+ #######
+##@##..#
+# $$ $.#
+#   $  #
+####  .#
+   #####
+
+
+Level: caleb-03 | ldRddrrdrrUUluUruLdddrUUddddllulluuRRllddrrdrruulUU
+
+   #####
+####...#
+# @##$ #
+# $    #
+## ##  #
+##   #$#
+ ###   #
+   #####
+
+
+Level: caleb-04 | rDDDlddlluuRRUruulDDDllddrUluRluRR
+
+  ####
+  #@ #
+### $#
+# $$.##
+# $.. #
+# $.. #
+#   ###
+#####
+
+
+Level: caleb-05 | urRuulDrrrddLUruL
+
+ ####
+ #  #
+##  ###
+# $.  #
+# .$  #
+#@ .$# #
+###  ##
+  ####
+
+
+Level: caleb-06 | ullDDLLururrrddLLrrddlUruuullddLdRuuurrddLLdlUruLLrdrrrdLL
+
+    ####
+  ##   #
+###    #
+#.  $#@#
+#..$ $ #
+###. $ #
+  ###  #
+    ####
+
+
+Level: caleb-07 | DDldlddrUrUruLdrrddlUluuuulldRurDurD
+
+#######
+#  @  #
+# $$$ #
+##...##
+
+# . . #
+# $ $ #
+#  #  #
+#######
+
+
+Level: caleb-08 | llullddRUrrruLdllluuRDuurrDDrdLuLUlldRlddrUddrrUULUdrruLdlDlluRluurDDldR
+
+ #####
+## . #
+# $.$##
+#  .$ #
+# $. @#
+# $.$##
+## . #
+# ####
+
+
+Level: caleb-09 | dlluLdlluUUrurrdLLrDDLrrdrruLLdLLrUUUrurrdLLLruLdrDurDDLLrrrdLLL
+
+########
+#..    #
+#..$ $ #
+#$#$$$##
+#..$ $@#
+#..    #
+########
+
+
+Level: caleb-10 | uLLLLulDDRurrrruullDurrddlLLLdlUrrrrrdddllULrULLurRuurrddLLLdlU
+
+   #####
+####   #
+#..#$# #
+#    $ #
+#.$  #@#
+#..$$# #
+####   #
+   #####
+
+
+Level: caleb-11 | DuRlLUluRRRDrDDLdLLUUrDuRllUdrruulLddrU
+
+#######
+#. . .#
+# $$$ #
+#.$@$.#
+# $$$ #
+#. . .#
+#######
+
+
+Level: test-01 | rUUruLddRdrUU
+
+######
+#.  .#
+#    #
+# $$ #
+#@   #
+######
+
+
+Level: test-02 | UUddrrrUU
+
+######
+#.  .#
+#    #
+#$  $#
+#@   #
+######
+
+
+Level: test-03 | LrdrdddLdllUUdRRurD
+
+ ######
+#.$@  #
+###   #
+#.##  #
+# #   ##
+#$ *$  #
+#   .  #
+########
+
+
+Level: test-04 | llldRRR
+
+##########
+#    @   #
+#  $  .  #
+#        #
+##########
+
+
+Level: test-05 | uluRdrUUULuRdddlUULdlU
+
+###########
+#         #
+#         #
+#  . . .  #
+#    $    #
+#    $    #
+#    $    #
+#         #
+#    @    #
+#         #
+###########
+
+
+Level: test-06 | dlluRdrUUUddrruuulL
+
+#######
+# .   #
+# # # #
+# # # #
+# $@  #
+#     #
+#######
+
+
+Level: test-07 | LUUUluRddddLdlUUUUluR
+
+########
+#  . . #
+#    # #
+## # # #
+ #  $  #
+ #  $@ #
+ #     #
+ #######
+
+
+Level: test-08 | llDDDDDDldddrruuLuuuuuuurrdLulDDDDDDlllddrrUdlluurRdddrruuLUUUUUUluRdddddddrddlluUdlluurRdrUUUUUU
+
+  ######
+  # ..@#
+  # $$ #
+  ## ###
+   # #
+   # #
+#### #
+#    ##
+# #   #
+#   # #
+###   #
+  #####
+
+
+Level: test-09 | dllURdrU
+
+####
+#  ####
+# . . #
+# $$*@#
+##    #
+ ######
+
+
+Level: test-10 |
+
+####
+# .#
+#  ###
+#*@  #
+#  $ #
+#  ###
+####
+
+
+Level: test-11 | rrdL
+
+#####
+#@  ##
+#.$* #
+#  # #
+#    #
+######
+
+
+Level: test-12 | rrDulldRRurDrddllURuulD
+
+######
+#@   ##
+# $$  #
+# #. .#
+#     #
+#######
+
+
+Level: test-13 | drrdrruLLulldRururDDrddlluUrrdL
+
+  ####
+###  #
+#@ .$##
+#   $ #
+# #.  #
+#     #
+#######
+
+
+Level: test-14 | L
+
+########
+#      #
+# .**$@#
+#      #
+#####  #
+   ####
+
+
+Level: test-15 |
+
+######
+#   @#
+# .  #
+#    #
+#  $ #
+#    #
+######
+
+
+Level: test-16 |
+
+###############
+#   #  ########
+#...$$@########
+#...#        ##
+#...#$###### ##
+#...#      # ##
+##### $$# #  #
+##### $ $ $ # #
+#####  # $  @ #
+##### $$ $#####
+#####     #####
+###############
+
+
+Level: test-17 |
+
+###############
+#   #  ########
+#.. $  ########
+#   #        ##
+#   #$###### ##
+#   #      # ##
+#####    # #  #
+#####       # #
+#####  #    @ #
+#####     #####
+#####     #####
+###############

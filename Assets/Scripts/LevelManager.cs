@@ -2,8 +2,8 @@ using UnityEngine;
 using System.Collections.Generic;
 
 /// <summary>
-/// Gestiona la colección de niveles pre-diseñados y su instanciación
-/// Incluye niveles clásicos de la comunidad de Sokoban
+/// Gestiona la colección de niveles pre-diseñados desde archivo
+/// Carga ÚNICAMENTE los niveles del archivo niveles.txt
 /// </summary>
 public class LevelManager : MonoBehaviour
 {
@@ -17,8 +17,9 @@ public class LevelManager : MonoBehaviour
     [Header("Configuración")]
     public float cellSize = 1f;
     
-    [Header("Niveles")]
-    public List<LevelTemplate> customLevels = new List<LevelTemplate>();
+    [Header("Archivo de Niveles")]
+    [Tooltip("Arrastra aquí el archivo niveles.txt desde Assets/Scripts/")]
+    public TextAsset levelFileAsset; // ? SOLO ESTE CAMPO ES NECESARIO
     
     private List<LevelTemplate> allLevels = new List<LevelTemplate>();
     private int currentLevelIndex = 0;
@@ -27,195 +28,126 @@ public class LevelManager : MonoBehaviour
 
     private void Awake()
     {
-        InitializeDefaultLevels();
-        LoadCustomLevels();
+        // Cargar niveles SOLO desde el archivo
+        LoadLevelsFromFile();
     }
 
     private void Start()
     {
-        LoadLevel(0);
-    }
-
-    /// <summary>
-    /// Inicializa niveles clásicos de la comunidad Sokoban
-    /// Fuente: Colección clásica de niveles Sokoban
-    /// </summary>
-    private void InitializeDefaultLevels()
-    {
-        allLevels.Clear();
-
-        // Nivel 1 - Tutorial fácil
-        allLevels.Add(new LevelTemplate(
-            "First Steps",
-            @"#####
-            #   #
-            # $  #
-            # . #
-            #  @#
-            #####",
-            1, "Easy", "Original"));
-
-        // Nivel 2 - Introducción a empujar
-        allLevels.Add(new LevelTemplate(
-            "Push Practice",
-            @"######
-#    #
-# $$ #
-# .. #
-#  @ #
-######",
-            2, "Easy", "Original"));
-
-        // Nivel 3 - Primer desafío
-        allLevels.Add(new LevelTemplate(
-            "Corner Challenge",
-            @"  ####
-###  #
-#  $ #
-# #$.#
-#  .@#
-######",
-            3, "Easy", "Original"));
-
-        // Nivel 4 - Nivel clásico
-        allLevels.Add(new LevelTemplate(
-            "Classic 1",
-            @"########
-#      #
-# $ $  #
-# .  . #
-#  ##  #
-#  @   #
-########",
-            4, "Medium", "Community"));
-
-        // Nivel 5 - Corredor
-        allLevels.Add(new LevelTemplate(
-            "Hallway",
-            @"  ######
-  #    #
-  # $$ #
-### .. ###
-#   ##   #
-#   @    #
-##########",
-            5, "Medium", "Community"));
-
-        // Nivel 6 - Cruz
-        allLevels.Add(new LevelTemplate(
-            "Cross Pattern",
-            @"   ###
-   # #
- ### ###
- # $ $ #
-## . . ##
-# $ @ $ #
-## . . ##
- # $ $ #
- ### ###
-   # #
-   ###",
-            6, "Medium", "Community"));
-
-        // Nivel 7 - Laberinto simple
-        allLevels.Add(new LevelTemplate(
-            "Mini Maze",
-            @"#########
-#       #
-# # # # #
-# $ . $ #
-# . # . #
-# $ . $ #
-#   @   #
-#########",
-            7, "Medium", "Community"));
-
-        // Nivel 8 - Nivel difícil clásico
-        allLevels.Add(new LevelTemplate(
-            "Box Dance",
-            @"  ######
-###    #
-#  $ $ #
-# # .  #
-#  #.###
-## $  #
- # .@ #
- ######",
-            8, "Hard", "Community"));
-
-        // Nivel 9 - Nivel avanzado
-        allLevels.Add(new LevelTemplate(
-            "Storage Room",
-            @"##########
-#        #
-# $$$$$  #
-#  ...   #
-##  ##  ##
- # $  $ #
- # .@. #
- #######",
-            9, "Hard", "Community"));
-
-        // Nivel 10 - Nivel experto
-        allLevels.Add(new LevelTemplate(
-            "Expert Challenge",
-            @"    #####
-    #   #
-    #$  #
-  ###  $##
-  #  $ $ #
-### # ## #
-#   # ## #
-# $  $   #
-##### ####
-    # .#
-    # .#
-    # .#
-    # .#
-    #@ #
-    ####",
-            10, "Hard", "Expert"));
-
-        Debug.Log($"Cargados {allLevels.Count} niveles predefinidos");
-    }
-
-    /// <summary>
-    /// Carga niveles personalizados desde el Inspector
-    /// </summary>
-    private void LoadCustomLevels()
-    {
-        if (customLevels != null && customLevels.Count > 0)
+        // Cargar el primer nivel si hay niveles cargados
+        if (allLevels.Count > 0)
         {
-            allLevels.AddRange(customLevels);
-            Debug.Log($"Agregados {customLevels.Count} niveles personalizados");
+            LoadLevel(0);
+        }
+        else
+        {
+            Debug.LogError("? NO SE CARGARON NIVELES. Verifica que 'levelFileAsset' esté asignado en el Inspector.");
         }
     }
 
     /// <summary>
-    /// Carga un nivel por índice
+    /// Carga niveles ÚNICAMENTE desde el archivo niveles.txt
+    /// </summary>
+    private void LoadLevelsFromFile()
+    {
+        // Verifica que el archivo esté asignado
+        if (levelFileAsset == null)
+        {
+            Debug.LogError("? ERROR: No hay archivo de niveles asignado.");
+            Debug.LogError("   Solución: Arrastra 'niveles.txt' al campo 'Level File Asset' en el Inspector del LevelManager");
+            return;
+        }
+
+        Debug.Log($"?? Leyendo niveles desde: {levelFileAsset.name}");
+        
+        // Parsear el archivo
+        List<LevelTemplate> loadedLevels = SokobanLevelParser.ParseLevelResource(levelFileAsset);
+        
+        if (loadedLevels == null || loadedLevels.Count == 0)
+        {
+            Debug.LogError("? No se encontraron niveles en el archivo");
+            return;
+        }
+
+        Debug.Log($"?? Encontrados {loadedLevels.Count} niveles en el archivo");
+
+        // Validar y agregar solo niveles válidos
+        int validCount = 0;
+        int invalidCount = 0;
+
+        foreach (var level in loadedLevels)
+        {
+            if (SokobanLevelParser.ValidateLevel(level))
+            {
+                allLevels.Add(level);
+                validCount++;
+            }
+            else
+            {
+                Debug.LogWarning($"?? Nivel '{level.levelName}' omitido (no pasó validación)");
+                invalidCount++;
+            }
+        }
+
+        // Reporte final
+       
+        Debug.Log($"? NIVELES CARGADOS: {validCount}/{loadedLevels.Count}");
+        if (invalidCount > 0)
+        {
+            Debug.LogWarning($"?? Niveles omitidos: {invalidCount}");
+        }
+    }
+
+    /// <summary>
+    /// Carga un nivel por índice (0-34 para 35 niveles)
     /// </summary>
     public void LoadLevel(int levelIndex)
     {
+        if (allLevels.Count == 0)
+        {
+            Debug.LogError("? No hay niveles cargados");
+            return;
+        }
+
         if (levelIndex < 0 || levelIndex >= allLevels.Count)
         {
-            Debug.LogError($"Índice de nivel inválido: {levelIndex}");
+            Debug.LogError($"? Índice de nivel inválido: {levelIndex}");
+            Debug.LogError($"   Índices válidos: 0 a {allLevels.Count - 1}");
             return;
         }
 
         currentLevelIndex = levelIndex;
         var template = allLevels[levelIndex];
+        
+        Debug.Log($"???????????????????????????????????????????????????");
+        Debug.Log($"?? Cargando nivel {levelIndex + 1}/{allLevels.Count}: {template.levelName}");
+        
         currentLevel = template.Parse();
 
         if (currentLevel == null)
         {
-            Debug.LogError($"Error al parsear nivel {levelIndex}");
+            Debug.LogError($"? Error al parsear nivel: {template.levelName}");
             return;
         }
 
+        // Validar cajas vs metas
+        if (currentLevel.boxPositions.Count != currentLevel.goalPositions.Count)
+        {
+            Debug.LogError($"? ERROR en '{currentLevel.levelName}': " +
+                          $"{currentLevel.boxPositions.Count} cajas != {currentLevel.goalPositions.Count} metas");
+            return;
+        }
+
+        // Instanciar el nivel
         InstantiateLevel();
         CenterCameraOnLevel();
         
-        Debug.Log($"Nivel cargado: {currentLevel.levelName} ({currentLevel.difficulty}) - {currentLevel.boxPositions.Count} cajas");
+        Debug.Log($"? Nivel cargado: {currentLevel.levelName}");
+        Debug.Log($"   • Dificultad: {currentLevel.difficulty}");
+        Debug.Log($"   • Tamaño: {currentLevel.width} x {currentLevel.height}");
+        Debug.Log($"   • Cajas/Metas: {currentLevel.boxPositions.Count}");
+        Debug.Log($"   • Autor: {currentLevel.author}");
+        Debug.Log($"???????????????????????????????????????????????????");
     }
 
     /// <summary>
@@ -223,6 +155,8 @@ public class LevelManager : MonoBehaviour
     /// </summary>
     public void LoadNextLevel()
     {
+        if (allLevels.Count == 0) return;
+        
         int nextIndex = (currentLevelIndex + 1) % allLevels.Count;
         LoadLevel(nextIndex);
     }
@@ -232,6 +166,8 @@ public class LevelManager : MonoBehaviour
     /// </summary>
     public void LoadPreviousLevel()
     {
+        if (allLevels.Count == 0) return;
+        
         int prevIndex = currentLevelIndex - 1;
         if (prevIndex < 0)
             prevIndex = allLevels.Count - 1;
@@ -322,7 +258,7 @@ public class LevelManager : MonoBehaviour
     /// </summary>
     private void CenterCameraOnLevel()
     {
-        if (currentLevel == null)
+        if (currentLevel == null || Camera.main == null)
             return;
 
         Vector3 levelCenter = new Vector3(
@@ -330,7 +266,11 @@ public class LevelManager : MonoBehaviour
             0, 
             -(currentLevel.height - 1) * cellSize / 2f);
         
-        Camera.main.transform.position = levelCenter + new Vector3(0, 10, 0);
+        // Ajusta la altura de la cámara según el tamaño del nivel
+        float maxDimension = Mathf.Max(currentLevel.width, currentLevel.height);
+        float cameraHeight = Mathf.Max(10f, maxDimension * 0.8f);
+        
+        Camera.main.transform.position = levelCenter + new Vector3(0, cameraHeight, 0);
         Camera.main.transform.LookAt(levelCenter);
     }
 

@@ -8,42 +8,71 @@ public class GameManager : MonoBehaviour
     
     public LevelManager levelManager; // Referencia al LevelManager
     
-    public void Awake()
+    private void Awake()
     {
+        // Patrón Singleton mejorado
         if(Instance == null)
         {
-            DontDestroyOnLoad(gameObject);
             Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
         else if(Instance != this)
         {
             Destroy(gameObject);
+            return;
         }
 
         // Busca el LevelManager si no está asignado
         if (levelManager == null)
         {
             levelManager = FindObjectOfType<LevelManager>();
+            
+            if (levelManager == null)
+            {
+                Debug.LogWarning("GameManager: No se encontró LevelManager en la escena");
+            }
         }
     }
     
     public void CheckWinCondition()
     {
-        var num = 0;
+        // Validación de seguridad
+        if (Instance == null)
+        {
+            Debug.LogError("GameManager.Instance es null en CheckWinCondition");
+            return;
+        }
+
         var boxArray = GameObject.FindGameObjectsWithTag("Box");
         var goalArray = GameObject.FindGameObjectsWithTag("Goal");
         
+        if (boxArray.Length == 0)
+        {
+            Debug.LogWarning("No hay cajas en la escena");
+            return;
+        }
+        
+        if (goalArray.Length == 0)
+        {
+            Debug.LogWarning("No hay metas en la escena");
+            return;
+        }
+
+        int boxesOnGoal = 0;
+        
         foreach(var box in boxArray)
         {
-            if(box.GetComponent<BoxController>().OnGoal)
+            var boxController = box.GetComponent<BoxController>();
+            if (boxController != null && boxController.OnGoal)
             {
-                num++;
+                boxesOnGoal++;
             }
         }
         
-        if (num == goalArray.Length)
+        if (boxesOnGoal == goalArray.Length && boxesOnGoal == boxArray.Length)
         {
-            Debug.Log($"¡GANASTE el nivel {levelManager?.GetCurrentLevelName()}!");
+            Debug.Log($"?? ¡GANASTE el nivel {levelManager?.GetCurrentLevelName()}!");
+            Debug.Log($"   Cajas en meta: {boxesOnGoal}/{boxArray.Length}");
             
             // Auto-carga el siguiente nivel después de 2 segundos
             if (levelManager != null)
@@ -57,7 +86,12 @@ public class GameManager : MonoBehaviour
     {
         if (levelManager != null)
         {
+            Debug.Log("Cargando siguiente nivel...");
             levelManager.LoadNextLevel();
+        }
+        else
+        {
+            Debug.LogWarning("LevelManager es null, no se puede cargar el siguiente nivel");
         }
     }
 }

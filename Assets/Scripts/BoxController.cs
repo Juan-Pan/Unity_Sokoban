@@ -10,9 +10,19 @@ public class BoxController : MonoBehaviour
     private bool ismoving = false; // indica si la caja se está moviendo
 
     private int goalCount = 0;
+    
     private void Start()
     {
-        boxMaterial = GetComponent<Renderer>().material;
+        // Obtener el material del Renderer
+        Renderer renderer = GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            boxMaterial = renderer.material;
+        }
+        else
+        {
+            Debug.LogError($"BoxController en '{gameObject.name}': No se encontró componente Renderer");
+        }
     }
 
     public bool TryToPushBox(Vector3 direction, float moveSpeed)
@@ -28,6 +38,7 @@ public class BoxController : MonoBehaviour
 
         return false;
     }
+    
     private IEnumerator MoveToPosition(Vector3 target, float moveSpeed)
     {
         ismoving = true;
@@ -39,31 +50,55 @@ public class BoxController : MonoBehaviour
         transform.position = target;
         ismoving = false;
     }
+    
     private void OnTriggerEnter(Collider other)
     {
-
         if(other.CompareTag("Goal"))
         {
-            boxMaterial.color = GameManager.HighlightColor;
+            // Cambiar color del material si existe
+            if (boxMaterial != null)
+            {
+                boxMaterial.color = GameManager.HighlightColor;
+            }
+            
             goalCount++;
-            GameManager.Instance.CheckWinCondition();
+            
+            // Verificar que GameManager.Instance existe antes de usarlo
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.CheckWinCondition();
+            }
+            else
+            {
+                Debug.LogWarning($"BoxController en '{gameObject.name}': GameManager.Instance es null. Asegúrate de que GameManager esté en la escena.");
+            }
         }
     }
+    
     private void OnTriggerExit(Collider other)
     {
         if(other.CompareTag("Goal"))
         {
             goalCount--;
-            if(goalCount < 0)
+            
+            if(goalCount <= 0)
             {
                 goalCount = 0;
-                boxMaterial.color = GameManager.NormalColor;
+                
+                // Cambiar color del material si existe
+                if (boxMaterial != null)
+                {
+                    boxMaterial.color = GameManager.NormalColor;
+                }
             }
             else
             {
-                boxMaterial.color = GameManager.HighlightColor;
+                // Cambiar color del material si existe
+                if (boxMaterial != null)
+                {
+                    boxMaterial.color = GameManager.HighlightColor;
+                }
             }
-                
         }
     }
 }

@@ -11,6 +11,7 @@ using System.Collections.Generic;
 /// * = Caja en meta
 /// + = Jugador en meta
 ///   = Espacio vacío
+/// - = Espacio vacío (se convierte automáticamente)
 /// </summary>
 [System.Serializable]
 public class LevelTemplate
@@ -33,23 +34,29 @@ public class LevelTemplate
 
     /// <summary>
     /// Parsea el texto del nivel y retorna los datos estructurados
+    /// Compatible con formato estándar (guiones como espacios)
     /// </summary>
     public LevelData Parse()
     {
         var lines = levelData.Split('\n');
         var validLines = new List<string>();
         
-        // Filtra líneas vacías
+        // Filtra y normaliza líneas
         foreach (var line in lines)
         {
-            string trimmed = line.TrimEnd('\r');
-            if (!string.IsNullOrWhiteSpace(trimmed))
+            string trimmed = line.TrimEnd('\r', '\n');
+            
+            // IMPORTANTE: Reemplaza guiones por espacios (formato niveles.txt)
+            trimmed = trimmed.Replace('-', ' ');
+            
+            // Solo agrega líneas que contengan caracteres de Sokoban
+            if (!string.IsNullOrWhiteSpace(trimmed) && ContainsSokobanChars(trimmed))
                 validLines.Add(trimmed);
         }
 
         if (validLines.Count == 0)
         {
-            Debug.LogError($"Nivel '{levelName}' está vacío");
+            Debug.LogError($"? Nivel '{levelName}' está vacío o no tiene caracteres válidos");
             return null;
         }
 
@@ -84,7 +91,7 @@ public class LevelTemplate
                         break;
                         
                     case '@': // Jugador
-                        grid[y, x] = 0; // Espacio vacío
+                        grid[y, x] = 0;
                         playerPos = new Vector2Int(x, y);
                         playerFound = true;
                         break;
@@ -121,21 +128,24 @@ public class LevelTemplate
 
         if (!playerFound)
         {
-            Debug.LogError($"Nivel '{levelName}' no tiene jugador (@)");
+            Debug.LogError($"? Nivel '{levelName}' no tiene jugador (@)");
             return null;
         }
 
         if (boxes.Count != goals.Count)
         {
-            Debug.LogError($"Nivel '{levelName}': {boxes.Count} cajas != {goals.Count} metas");
+            Debug.LogError($"? Nivel '{levelName}': {boxes.Count} cajas != {goals.Count} metas");
+            Debug.LogWarning($"   Revisa el archivo: puede tener símbolos * (caja en meta) mal contados");
             return null;
         }
 
         if (boxes.Count == 0)
         {
-            Debug.LogError($"Nivel '{levelName}' no tiene cajas ($)");
+            Debug.LogError($"? Nivel '{levelName}' no tiene cajas ($)");
             return null;
         }
+
+        Debug.Log($"? Nivel '{levelName}' parseado: {width}x{height}, {boxes.Count} cajas, {goals.Count} metas");
 
         return new LevelData
         {
@@ -150,6 +160,24 @@ public class LevelTemplate
             difficulty = difficulty,
             author = author
         };
+    }
+
+    /// <summary>
+    /// Verifica si una línea contiene caracteres válidos de Sokoban
+    /// </summary>
+    private bool ContainsSokobanChars(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line))
+            return false;
+        
+        foreach (char c in line)
+        {
+            if (c == '#' || c == '@' || c == '$' || c == '.' || 
+                c == '*' || c == '+')
+                return true;
+        }
+        
+        return false;
     }
 }
 
