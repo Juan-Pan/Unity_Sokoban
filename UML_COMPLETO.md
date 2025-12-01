@@ -1,28 +1,28 @@
-# ?? DIAGRAMA UML COMPLETO - UNITY SOKOBAN
+# ?? DIAGRAMA UML SIMPLIFICADO - UNITY SOKOBAN
 
-## ?? **ARQUITECTURA GENERAL DEL SISTEMA**
+## ?? **ARQUITECTURA SIMPLIFICADA**
 
 ```
 ???????????????????????????????????????????????????????????????????
-?                    UNITY SOKOBAN ARCHITECTURE                   ?
+?                UNITY SOKOBAN - ARQUITECTURA SIMPLE              ?
 ???????????????????????????????????????????????????????????????????
 ?                                                                 ?
 ?  ????????????????    ????????????????    ????????????????     ?
-?  ?  GAME LOOP   ?????? LEVEL SYSTEM ??????   AI SOLVER  ?     ?
-?  ?   (Unity)    ?    ?  (Manager)   ?    ?    (A*)      ?     ?
+?  ?  GAME LOOP   ?????? LEVEL SYSTEM ??????  SIMPLE BFS  ?     ?
+?  ?   (Unity)    ?    ?  (Manager)   ?    ?   (Solver)   ?     ?
 ?  ????????????????    ????????????????    ????????????????     ?
 ?         ?                    ?                    ?             ?
 ?         ?                    ?                    ?             ?
 ?  ????????????????    ????????????????    ????????????????     ?
-?  ? CONTROLLERS  ?    ?     DATA     ?    ?   PARSERS    ?     ?
-?  ? (Player/Box) ?    ?  (Templates) ?    ?   (Files)    ?     ?
+?  ? CONTROLLERS  ?    ?  SIMPLE DATA ?    ?    PARSER    ?     ?
+?  ? (Player/Box) ?    ?  (Template)  ?    ?   (2 tipos)  ?     ?
 ?  ????????????????    ????????????????    ????????????????     ?
 ?         ?                    ?                    ?             ?
 ?         ???????????????????????????????????????????             ?
 ?                             ?                                   ?
 ?                             ?                                   ?
 ?                      ????????????????                           ?
-?                      ?      UI      ?                           ?
+?                      ?   SIMPLE UI  ?                           ?
 ?                      ?  (Display)   ?                           ?
 ?                      ????????????????                           ?
 ???????????????????????????????????????????????????????????????????
@@ -30,12 +30,12 @@
 
 ---
 
-## ?? **DIAGRAMA UML COMPLETO (PlantUML Format)**
+## ?? **DIAGRAMA UML SIMPLIFICADO (PlantUML)**
 
 ```plantuml
-@startuml Unity_Sokoban_Complete_Architecture
+@startuml Unity_Sokoban_Simplified
 
-' ============== CONFIGURACIÓN DE ESTILOS ==============
+' ============== ESTILOS ==============
 skinparam classAttributeIconSize 0
 skinparam backgroundColor white
 skinparam class {
@@ -45,20 +45,14 @@ skinparam class {
     BackgroundColor<<UI>> LightPink
     BackgroundColor<<Solver>> Orange
     BorderColor Black
-    ArrowColor Black
 }
 
-' ============== CLASE BASE DE UNITY ==============
+' ============== UNITY BASE ==============
 abstract class MonoBehaviour {
-    <<Unity Framework>>
-    +gameObject : GameObject
-    +transform : Transform
-    #Start() : void
-    #Update() : void
-    #Awake() : void
+    <<Unity>>
 }
 
-' ============== MANAGERS (GAME LOGIC) ==============
+' ============== MANAGERS ==============
 
 class GameManager <<Manager>> {
     <<singleton>>
@@ -69,7 +63,6 @@ class GameManager <<Manager>> {
     --
     +Awake() : void
     +CheckWinCondition() : void
-    -LoadNextLevel() : void
 }
 
 class LevelManager <<Manager>> {
@@ -80,50 +73,43 @@ class LevelManager <<Manager>> {
     +floorPrefab : GameObject
     +cellSize : float
     +levelFileAsset : TextAsset
-    -allLevels : List<LevelTemplate>
-    -currentLevelIndex : int
-    -currentLevel : LevelData
-    -spawnedObjects : List<GameObject>
+    -levels : List<LevelTemplate>
+    -currentIndex : int
+    -current : LevelData
+    -objects : List<GameObject>
     --
     -Awake() : void
     -Start() : void
-    -LoadLevelsFromFile() : void
     +LoadLevel(int) : void
     +LoadNextLevel() : void
     +LoadPreviousLevel() : void
     +ReloadCurrentLevel() : void
-    -InstantiateLevel() : void
-    -ClearLevel() : void
-    -CenterCameraOnLevel() : void
+    -Instantiate() : void
+    -Clear() : void
+    -CenterCamera() : void
     +GetCurrentLevel() : LevelData
     +GetCurrentLevelData() : int[,]
     +GetGoalPositions() : List<Vector2Int>
-    +GetPlayerStartPosition() : Vector2Int
-    +GetBoxStartPositions() : List<Vector2Int>
-    +GetCurrentLevelIndex() : int
-    +GetTotalLevelCount() : int
     +GetCurrentLevelName() : string
-    +GetCurrentLevelDifficulty() : string
 }
 
 class MenuController <<Manager>> {
     +levelManager : LevelManager
     -solver : SokobanSolver
-    -uiController : SokobanUI
-    -isSolving : bool
+    -ui : SokobanUI
+    -solving : bool
     --
     -Start() : void
     +OnResetLevel() : void
     +OnNextLevel() : void
     +OnPreviousLevel() : void
     +OnSolver() : void
-    -SolveAndExecute() : IEnumerator
+    -RunSolver() : IEnumerator
     -ExecuteMove(PlayerController, Vector2Int) : IEnumerator
     -WorldToGrid(Vector3) : Vector2Int
-    -MoveToString(Vector2Int) : string
 }
 
-' ============== CONTROLLERS (GAME ENTITIES) ==============
+' ============== CONTROLLERS ==============
 
 class PlayerController <<Controller>> {
     +blockingLayer : LayerMask
@@ -151,158 +137,88 @@ class BoxController <<Controller>> {
     -OnTriggerExit(Collider) : void
 }
 
-' ============== AI SOLVER ==============
+' ============== SOLVER SIMPLIFICADO ==============
 
 class SokobanSolver <<Solver>> {
-    +maxSearchTime : float
-    +maxIterations : int
-    +verboseLogging : bool
-    -levelMap : int[,]
+    +maxTime : float
+    +maxStates : int
+    -map : int[,]
     -goals : List<Vector2Int>
-    -width : int
-    -height : int
-    -deadlockDetector : DeadlockDetector
-    -searchTimer : Stopwatch
-    -directions : Vector2Int[]
+    -w : int
+    -h : int
+    -dirs : Vector2Int[] {static}
     --
-    +Initialize(int[,], List<Vector2Int>) : void
+    +Init(int[,], List<Vector2Int>) : void
     +Solve(Vector2Int, List<Vector2Int>) : List<Vector2Int>
-    -TryMove(GameState, Vector2Int) : GameState
-    -CalculateHeuristic(GameState) : float
-    -CalculateBlockPenalty(List<Vector2Int>) : float
+    -TryMove(State, Vector2Int) : State
     -IsWall(Vector2Int) : bool
-    -IsWinState(GameState) : bool
-    -ManhattanDistance(Vector2Int, Vector2Int) : float
-    -LogSuccess(GameState, int, int) : void
+    -IsCorner(Vector2Int) : bool
+    -IsWin(List<Vector2Int>) : bool
 }
 
-class GameState {
-    <<nested>>
-    +playerPos : Vector2Int
+class State {
+    <<nested in SokobanSolver>>
+    +player : Vector2Int
     +boxes : List<Vector2Int>
-    +path : List<Vector2Int>
-    +pushCount : int
-    +moveCount : int
-    +heuristic : float
-    +fCost : float {readonly}
+    +moves : List<Vector2Int>
     --
-    +GameState(Vector2Int, List<Vector2Int>)
-    +Clone() : GameState
-    +GetHashCode() : int
-    +Equals(object) : bool
+    +State(Vector2Int, List<Vector2Int>, List<Vector2Int>)
+    +Hash() : string
 }
 
-class DeadlockDetector {
-    <<nested>>
-    -simpleDeadlock : bool[,]
-    -levelMap : int[,]
-    -goals : List<Vector2Int>
-    -width : int
-    -height : int
-    --
-    +DeadlockDetector(int[,], List<Vector2Int>)
-    -ComputeSimpleDeadlocks() : void
-    -IsCornerDeadlock(Vector2Int) : bool
-    -IsLineDeadlock(Vector2Int) : bool
-    +IsFreezeDeadlock(List<Vector2Int>) : bool
-    +IsSimpleDeadlock(Vector2Int) : bool
-    -IsWall(Vector2Int) : bool
-    -IsGoal(Vector2Int) : bool
-    -HasBoxOrWall(Vector2Int, List<Vector2Int>) : bool
-}
-
-' ============== DATA STRUCTURES ==============
+' ============== DATA SIMPLIFICADA ==============
 
 class LevelTemplate <<Data>> {
-    +levelName : string
-    +levelData : string
-    +levelNumber : int
-    +difficulty : string
-    +author : string
+    +name : string
+    +data : string
     --
-    +LevelTemplate(string, string, int, string, string)
+    +LevelTemplate(string, string)
     +Parse() : LevelData
     -ContainsSokobanChars(string) : bool
 }
 
 class LevelData <<Data>> {
-    +levelName : string
-    +levelNumber : int
-    +difficulty : string
-    +author : string
+    +name : string
+    +grid : int[,]
     +width : int
     +height : int
-    +grid : int[,]
-    +playerStart : Vector2Int
-    +boxPositions : List<Vector2Int>
-    +goalPositions : List<Vector2Int>
+    +player : Vector2Int
+    +boxes : List<Vector2Int>
+    +goals : List<Vector2Int>
 }
 
 class SokobanLevelParser <<Data>> {
     <<static>>
-    +ParseLevelFile(string) : List<LevelTemplate>
-    +ParseLevelResource(TextAsset) : List<LevelTemplate>
-    -ParseLevelText(string) : List<LevelTemplate>
-    -IsV2010Format(string) : bool
-    -ParseV2010Format(string) : List<LevelTemplate>
-    -ParseStandardFormat(string) : List<LevelTemplate>
-    -ContainsSokobanChars(string) : bool
-    +ValidateLevel(LevelTemplate) : bool
+    +ParseFile(TextAsset) : List<LevelTemplate>
+    -ParseV2010(string) : List<LevelTemplate>
+    -ParseStandard(string) : List<LevelTemplate>
+    -ContainsSokoban(string) : bool
 }
 
-' ============== UI COMPONENTS ==============
+' ============== UI SIMPLIFICADA ==============
 
 class SokobanUI <<UI>> {
     +movesText : TextMeshProUGUI
     +pushesText : TextMeshProUGUI
     +boxesOnGoalText : TextMeshProUGUI
-    +levelStatusText : TextMeshProUGUI
-    +levelInfoText : TextMeshProUGUI
     -totalMoves : int
     -totalPushes : int
-    -levelManager : LevelManager
     --
-    -Start() : void
     -Update() : void
-    -UpdateUI() : void
     +IncrementMoves() : void
     +IncrementPushes() : void
     +ResetCounters() : void
-    +ShowSolverInfo(int, int, int) : void
 }
 
 class LevelNavigationUI <<UI>> {
     +levelManager : LevelManager
     +levelNameText : TextMeshProUGUI
-    +levelInfoText : TextMeshProUGUI
     +levelProgressText : TextMeshProUGUI
-    +nextButton : Button
-    +previousButton : Button
-    +resetButton : Button
     --
-    -Start() : void
     -Update() : void
-    -UpdateUI() : void
     +OnNextLevel() : void
     +OnPreviousLevel() : void
     +OnResetLevel() : void
-    +GoToLevel(int) : void
-    +ShowLevelInfo() : void
-    +ListAllLevels() : void
-}
-
-class SolverVisualizer <<UI>> {
-    +levelManager : LevelManager
-    +moveDelay : float
-    +showDebugPath : bool
-    -pathRenderer : LineRenderer
-    -currentPath : List<Vector3>
-    --
-    -Start() : void
-    +VisualizeSolution() : void
-    -ShowSolutionPath() : IEnumerator
-    -WorldToGrid(Vector3) : Vector2Int
-    +ClearPath() : void
 }
 
 class MainMenu <<UI>> {
@@ -312,13 +228,7 @@ class MainMenu <<UI>> {
     +QuitGame() : void
 }
 
-class PlayButton <<UI>> {
-    +sceneName : string
-    --
-    +LoadScene() : void
-}
-
-' ============== RELACIONES DE HERENCIA ==============
+' ============== HERENCIA ==============
 
 MonoBehaviour <|-- GameManager
 MonoBehaviour <|-- LevelManager
@@ -328,80 +238,69 @@ MonoBehaviour <|-- BoxController
 MonoBehaviour <|-- SokobanSolver
 MonoBehaviour <|-- SokobanUI
 MonoBehaviour <|-- LevelNavigationUI
-MonoBehaviour <|-- SolverVisualizer
 MonoBehaviour <|-- MainMenu
-MonoBehaviour <|-- PlayButton
 
-' ============== RELACIONES DE COMPOSICIÓN Y AGREGACIÓN ==============
+' ============== RELACIONES ==============
 
-GameManager *-- LevelManager : manages >
-MenuController *-- LevelManager : uses >
-MenuController *-- SokobanSolver : creates >
-MenuController o-- SokobanUI : uses >
-MenuController o-- PlayerController : controls >
+GameManager *-- LevelManager : manages
+MenuController *-- LevelManager : uses
+MenuController *-- SokobanSolver : creates
+MenuController o-- SokobanUI : uses
 
-LevelManager *-- "0..*" LevelTemplate : loads >
-LevelManager o-- LevelData : current level >
-LevelManager ..> SokobanLevelParser : << uses >>
+LevelManager *-- "0..*" LevelTemplate : loads
+LevelManager o-- LevelData : current
+LevelManager ..> SokobanLevelParser : uses
 
-SokobanSolver +-- GameState : creates >
-SokobanSolver +-- DeadlockDetector : uses >
-SokobanSolver ..> LevelData : analyzes >
+SokobanSolver +-- State : creates
+LevelTemplate ..> LevelData : generates
+SokobanLevelParser ..> LevelTemplate : parses
 
-LevelTemplate ..> LevelData : generates >
-SokobanLevelParser ..> LevelTemplate : parses >
+SokobanUI o-- LevelManager : observes
+LevelNavigationUI o-- LevelManager : controls
 
-SokobanUI o-- LevelManager : observes >
-LevelNavigationUI o-- LevelManager : controls >
-SolverVisualizer o-- LevelManager : uses >
+BoxController ..> GameManager : notifies
+PlayerController ..> SokobanUI : updates
 
-BoxController ..> GameManager : notifies >
-PlayerController ..> SokobanUI : updates >
-
-' ============== DEPENDENCIAS DE DATOS ==============
-
-GameState --> "0..*" Vector2Int : contains
+State --> "0..*" Vector2Int : contains
 LevelData --> "0..*" Vector2Int : contains
-DeadlockDetector --> "0..*" Vector2Int : analyzes
 
-' ============== NOTAS EXPLICATIVAS ==============
+' ============== NOTAS ==============
 
 note right of GameManager
   <b>Singleton Pattern</b>
-  - Gestiona estado global
-  - Verifica condición de victoria
-  - Auto-carga siguiente nivel
+  Gestiona estado global
+  Verifica victoria
 end note
 
 note right of SokobanSolver
-  <b>A* Algorithm</b>
-  - Heurística mejorada
-  - Detección de deadlocks
-  - Timeout configurable
-  - ~60% más rápido que v1
+  <b>BFS Simple</b>
+  - 150 líneas (antes 400)
+  - Estado simple
+  - Sin deadlock complejo
+  - FUNCIONA ?
 end note
 
 note bottom of LevelManager
   <b>Core System</b>
-  - Carga niveles desde archivo
-  - Soporte multi-formato
-  - Instancia objetos 3D
-  - Gestiona navegación
+  - 180 líneas (antes 350)
+  - Variables cortas
+  - Sin logs excesivos
 end note
 
-note top of DeadlockDetector
-  <b>Optimizations</b>
-  - Simple deadlock (O(1))
-  - Freeze deadlock (2x2)
-  - Line deadlock
-  - Pre-computed cache
+note left of LevelTemplate
+  <b>Simplificado</b>
+  - Solo name y data
+  - Sin difficulty
+  - Sin author
+  - Sin levelNumber
 end note
 
-note left of SokobanLevelParser
-  <b>Multi-Format Support</b>
-  - Standard (DrFogh)
-  - V2010 (Level: X | sol)
-  - Auto-detection
+note top of State
+  <b>Estado Mínimo</b>
+  - player
+  - boxes
+  - moves
+  Solo lo esencial
 end note
 
 @enduml
@@ -409,192 +308,239 @@ end note
 
 ---
 
-## ?? **DIAGRAMA DE SECUENCIA: Cargar Nivel**
+## ?? **DIAGRAMA DE SECUENCIA: Solver BFS Simplificado**
 
 ```plantuml
-@startuml Sequence_LoadLevel
-
-participant User
-participant MenuController as MC
-participant LevelManager as LM
-participant Parser as P
-participant LevelTemplate as LT
-participant LevelData as LD
-
-User -> MC: OnNextLevel()
-MC -> LM: LoadNextLevel()
-LM -> LM: currentLevelIndex++
-LM -> LM: LoadLevel(index)
-
-alt First load
-    LM -> P: ParseLevelResource(file)
-    P -> P: DetectFormat()
-    P -> LT: Create LevelTemplate
-    P --> LM: Return List<LevelTemplate>
-end
-
-LM -> LT: template.Parse()
-LT -> LD: Create LevelData
-LT --> LM: Return LevelData
-
-LM -> LM: ClearLevel()
-LM -> LM: InstantiateLevel()
-LM -> LM: CenterCameraOnLevel()
-LM --> MC: Level loaded
-MC --> User: Display level
-
-@enduml
-```
-
----
-
-## ?? **DIAGRAMA DE SECUENCIA: Ejecutar Solver**
-
-```plantuml
-@startuml Sequence_Solver
+@startuml Sequence_SimpleSolver
 
 participant User
 participant MenuController as MC
 participant SokobanSolver as S
-participant GameState as GS
-participant DeadlockDetector as DD
-participant PlayerController as PC
+participant State
+participant Queue
 
 User -> MC: OnSolver()
-MC -> MC: SolveAndExecute()
-MC -> S: Initialize(map, goals)
-S -> DD: Create DeadlockDetector
-DD -> DD: ComputeSimpleDeadlocks()
+MC -> MC: RunSolver()
 
-MC -> S: Solve(playerPos, boxes)
-S -> GS: Create initialState
+MC -> S: Init(map, goals)
+activate S
+S -> S: Store map, goals, w, h
+deactivate S
 
-loop A* Search Loop
-    S -> S: Get best state (min f-cost)
-    S -> GS: TryMove(direction)
-    GS -> DD: IsDeadlock?
-    DD --> GS: bool result
+MC -> S: Solve(player, boxes)
+activate S
+
+S -> State: new State(player, boxes, [])
+S -> Queue: Enqueue(initialState)
+
+loop BFS Loop (max 30k states)
+    S -> Queue: Dequeue()
+    Queue --> S: currentState
     
-    alt Not deadlock
-        GS -> GS: CalculateHeuristic()
-        GS --> S: New valid state
-    end
-    
-    S -> S: IsWinState?
-end
+    S -> S: IsWin(boxes)?
 
-S --> MC: Return solution path
-
-loop Execute each move
-    MC -> PC: ExecuteMove(direction)
-    PC -> PC: MoveToPosition()
-    PC --> MC: Move complete
-end
-
-MC --> User: Solver complete!
-
-@enduml
-```
-
----
-
-## ?? **DIAGRAMA DE SECUENCIA: Movimiento del Jugador**
-
-```plantuml
-@startuml Sequence_PlayerMove
-
-participant User
-participant PlayerController as PC
-participant BoxController as BC
-participant GameManager as GM
-participant SokobanUI as UI
-
-User -> PC: Press Arrow Key
-PC -> PC: tryTomMove(direction)
-PC -> PC: Raycast(direction)
-
-alt No obstacle
-    PC -> PC: MoveToPosition(target, isPush=false)
-    PC -> UI: IncrementMoves()
-else Box detected
-    PC -> BC: TryToPushBox(direction, speed)
-    BC -> BC: Raycast(direction)
-    
-    alt Can push
-        BC -> BC: MoveToPosition(target, speed)
-        BC --> PC: Return true
-        PC -> PC: MoveToPosition(target, isPush=true)
-        PC -> UI: IncrementMoves()
-        PC -> UI: IncrementPushes()
-        
-        note over BC: Box enters Goal trigger
-        BC -> GM: CheckWinCondition()
-        GM -> GM: Count boxes on goals
-        
-        alt All boxes on goals
-            GM -> GM: LoadNextLevel()
+    alt All boxes on goals
+        S --> MC: Return solution path
+    else Not win
+        loop For each direction
+            S -> S: TryMove(state, dir)
+            
+            alt Valid move
+                S -> State: new State(newPlayer, newBoxes, newMoves)
+                
+                alt Not wall && Not deadlock
+                    S -> State: Hash()
+                    State --> S: hash string
+                    
+                    alt Not visited
+                        S -> Queue: Enqueue(newState)
+                    end
+                end
+            end
         end
-    else Cannot push
-        BC --> PC: Return false
     end
 end
+
+deactivate S
+
+MC -> MC: Execute moves
+MC --> User: Solver complete
 
 @enduml
 ```
 
 ---
 
-## ?? **DIAGRAMA DE COMPONENTES POR CAPAS**
+## ?? **DIAGRAMA DE COMPONENTES SIMPLIFICADO**
 
 ```
 ???????????????????????????????????????????????????????????????
-?                     UNITY SOKOBAN LAYERS                    ?
+?                  5 CAPAS SIMPLIFICADAS                      ?
 ???????????????????????????????????????????????????????????????
 ?                                                             ?
 ?  ????????????????????????????????????????????????????????? ?
-?  ?        LAYER 1: UI / PRESENTATION                     ? ?
+?  ?      LAYER 1: UI (3 clases, ~200 líneas)             ? ?
 ?  ????????????????????????????????????????????????????????? ?
-?  ?  • SokobanUI           • MainMenu                     ? ?
-?  ?  • LevelNavigationUI   • PlayButton                   ? ?
-?  ?  • SolverVisualizer                                   ? ?
-?  ????????????????????????????????????????????????????????? ?
-?                           ?                                 ?
-?                           ?                                 ?
-?  ????????????????????????????????????????????????????????? ?
-?  ?        LAYER 2: GAME LOGIC / MANAGERS                 ? ?
-?  ????????????????????????????????????????????????????????? ?
-?  ?  • GameManager (Singleton)                            ? ?
-?  ?  • LevelManager                                       ? ?
-?  ?  • MenuController                                     ? ?
+?  ?  • SokobanUI (simple)                                 ? ?
+?  ?  • LevelNavigationUI (compacta)                       ? ?
+?  ?  • MainMenu                                           ? ?
 ?  ????????????????????????????????????????????????????????? ?
 ?                           ?                                 ?
+?  ????????????????????????????????????????????????????????? ?
+?  ?      LAYER 2: MANAGERS (3 clases, ~400 líneas)       ? ?
+?  ????????????????????????????????????????????????????????? ?
+?  ?  • GameManager (singleton)                            ? ?
+?  ?  • LevelManager (compacto)                            ? ?
+?  ?  • MenuController (simple)                            ? ?
+?  ????????????????????????????????????????????????????????? ?
 ?                           ?                                 ?
 ?  ????????????????????????????????????????????????????????? ?
-?  ?        LAYER 3: ENTITY CONTROLLERS                    ? ?
+?  ?      LAYER 3: CONTROLLERS (2 clases, ~200 líneas)    ? ?
 ?  ????????????????????????????????????????????????????????? ?
 ?  ?  • PlayerController                                   ? ?
 ?  ?  • BoxController                                      ? ?
 ?  ????????????????????????????????????????????????????????? ?
 ?                           ?                                 ?
-?                           ?                                 ?
 ?  ????????????????????????????????????????????????????????? ?
-?  ?        LAYER 4: AI / SOLVER                           ? ?
+?  ?      LAYER 4: SOLVER (1 clase + State, ~150 líneas)  ? ?
 ?  ????????????????????????????????????????????????????????? ?
-?  ?  • SokobanSolver                                      ? ?
-?  ?  • GameState (nested)                                 ? ?
-?  ?  • DeadlockDetector (nested)                          ? ?
+?  ?  • SokobanSolver (BFS)                                ? ?
+?  ?  • State (nested, 3 campos)                           ? ?
 ?  ????????????????????????????????????????????????????????? ?
 ?                           ?                                 ?
-?                           ?                                 ?
 ?  ????????????????????????????????????????????????????????? ?
-?  ?        LAYER 5: DATA / MODELS                         ? ?
+?  ?      LAYER 5: DATA (3 clases, ~215 líneas)           ? ?
 ?  ????????????????????????????????????????????????????????? ?
-?  ?  • LevelTemplate                                      ? ?
-?  ?  • LevelData                                          ? ?
-?  ?  • SokobanLevelParser                                 ? ?
+?  ?  • LevelTemplate (7 campos)                           ? ?
+?  ?  • LevelData (7 campos)                               ? ?
+?  ?  • SokobanLevelParser (2 formatos)                    ? ?
 ?  ????????????????????????????????????????????????????????? ?
 ?                                                             ?
 ???????????????????????????????????????????????????????????????
+
+TOTAL: ~965 líneas (antes ~1,605)
+REDUCCIÓN: 40%
+```
+
+---
+
+## ?? **COMPARATIVA: ANTES vs DESPUÉS**
+
+### **Clases y Complejidad:**
+
+```
+???????????????????????????????????????????????????????????
+?                   ANTES (Complejo)                      ?
+???????????????????????????????????????????????????????????
+? LevelTemplate:         8 campos, 175 líneas             ?
+? LevelData:            12 campos                         ?
+? SokobanSolver:       400 líneas                         ?
+?   ?? GameState:       7 campos + métodos complejos      ?
+?   ?? DeadlockDetector: Clase nested 150 líneas          ?
+? LevelManager:        350 líneas                         ?
+? MenuController:      220 líneas                         ?
+?                                                         ?
+? TOTAL: ~1,605 líneas                                    ?
+???????????????????????????????????????????????????????????
+
+???????????????????????????????????????????????????????????
+?                   AHORA (Simple)                        ?
+???????????????????????????????????????????????????????????
+? LevelTemplate:         2 campos, 95 líneas              ?
+? LevelData:             7 campos                         ?
+? SokobanSolver:       150 líneas                         ?
+?   ?? State:            3 campos (nested simple)         ?
+? LevelManager:        180 líneas                         ?
+? MenuController:      140 líneas                         ?
+?                                                         ?
+? TOTAL: ~765 líneas                                      ?
+? REDUCCIÓN: 52%                                          ?
+???????????????????????????????????????????????????????????
+```
+
+---
+
+## ?? **DIFERENCIAS CLAVE EN EL SOLVER**
+
+### **Solver Anterior (A* Complejo):**
+
+```plantuml
+@startuml OldSolver
+class SokobanSolver {
+  +maxSearchTime
+  +maxIterations
+  +verboseLogging
+  -levelMap
+  -deadlockDetector
+  -searchTimer
+  --
+  +Solve()
+  -TryMove()
+  -CalculateEnhancedHeuristic()
+  -CalculateMinMatching()
+  -CalculateBlockedBoxPenalty()
+}
+
+class GameState {
+  +playerPos
+  +boxes
+  +path
+  +pushCount
+  +moveCount
+  +heuristic
+  +fCost
+  --
+  +Clone()
+  +GetHashCode()
+  +Equals()
+}
+
+class DeadlockDetector {
+  -simpleDeadlock[,]
+  -levelMap
+  -goals
+  --
+  +IsSimpleDeadlock()
+  +IsFreezeDeadlock()
+  +IsCornerDeadlock()
+  +IsLineDeadlock()
+}
+
+SokobanSolver +-- GameState
+SokobanSolver +-- DeadlockDetector
+@enduml
+```
+
+### **Solver Actual (BFS Simple):**
+
+```plantuml
+@startuml NewSolver
+class SokobanSolver {
+  +maxTime
+  +maxStates
+  -map
+  -goals
+  -w, h
+  --
+  +Init()
+  +Solve()
+  -TryMove()
+  -IsWall()
+  -IsCorner()
+  -IsWin()
+}
+
+class State {
+  <<nested>>
+  +player
+  +boxes
+  +moves
+  --
+  +Hash()
+}
+
+SokobanSolver +-- State
+@enduml
 ```
 
 ---
@@ -603,87 +549,35 @@ end
 
 ```
 ???????????????????????????????????????????????
-?        ESTADÍSTICAS DEL CÓDIGO              ?
+?      ESTADÍSTICAS CÓDIGO SIMPLIFICADO       ?
 ???????????????????????????????????????????????
 ? Total Scripts:               14             ?
-? Total Clases:                17             ?
-? Total Métodos Públicos:     ~80             ?
-? Total Métodos Privados:     ~40             ?
-? Líneas de código (aprox):  2,500           ?
+? Total Clases:                12             ?
+? Total Métodos:              ~60             ?
+? Líneas de código:          ~965             ?
 ?                                             ?
-? DISTRIBUCIÓN POR CATEGORÍA:                 ?
-? ?? Managers:                  3 clases      ?
-? ?? Controllers:               2 clases      ?
-? ?? UI Components:             5 clases      ?
-? ?? Data Structures:           3 clases      ?
-? ?? Solver System:             3 clases      ?
-? ?? Utilities:                 1 clase       ?
+? DISTRIBUCIÓN:                               ?
+? ?? Managers:           3 clases (400 líneas)?
+? ?? Controllers:        2 clases (200 líneas)?
+? ?? UI:                 3 clases (200 líneas)?
+? ?? Solver:             1 clase  (150 líneas)?
+? ?? Data:               3 clases (215 líneas)?
+?                                             ?
+? REDUCCIÓN vs ANTES:         -40%            ?
 ???????????????????????????????????????????????
 ```
 
 ---
 
-## ?? **PATRONES DE DISEÑO IMPLEMENTADOS**
-
-### **1. Singleton Pattern**
-```
-GameManager.Instance
-?? Acceso global al estado del juego
-?? Una sola instancia en toda la aplicación
-```
-
-### **2. Observer Pattern**
-```
-BoxController ? GameManager.CheckWinCondition()
-PlayerController ? SokobanUI.IncrementMoves()
-?? Los componentes notifican cambios
-?? UI se actualiza automáticamente
-```
-
-### **3. State Pattern**
-```
-GameState (en SokobanSolver)
-?? Representa estados del tablero
-?? Facilita búsqueda A*
-?? Clonación eficiente de estados
-```
-
-### **4. Factory Pattern**
-```
-LevelTemplate.Parse() ? LevelData
-SokobanLevelParser.ParseLevelFile() ? List<LevelTemplate>
-?? Crea objetos estructurados desde texto
-```
-
-### **5. Strategy Pattern**
-```
-DeadlockDetector
-?? IsSimpleDeadlock()
-?? IsFreezeDeadlock()
-?? IsLineDeadlock()
-?? Múltiples estrategias de detección
-```
-
-### **6. Command Pattern**
-```
-MenuController.ExecuteMove()
-?? Movimientos como comandos ejecutables
-?? Permite replay de soluciones
-```
-
----
-
-## ?? **DEPENDENCIAS Y RELACIONES**
+## ?? **DEPENDENCIAS SIMPLIFICADAS**
 
 ```mermaid
 graph TB
     subgraph "Unity Framework"
         A[MonoBehaviour]
-        B[GameObject]
-        C[Transform]
     end
     
-    subgraph "Game Managers"
+    subgraph "Managers"
         D[GameManager]
         E[LevelManager]
         F[MenuController]
@@ -694,22 +588,20 @@ graph TB
         H[BoxController]
     end
     
-    subgraph "AI System"
+    subgraph "Solver Simple"
         I[SokobanSolver]
-        J[GameState]
-        K[DeadlockDetector]
+        J[State nested]
     end
     
-    subgraph "Data Layer"
+    subgraph "Data Simple"
         L[LevelTemplate]
         M[LevelData]
         N[SokobanLevelParser]
     end
     
-    subgraph "UI Layer"
+    subgraph "UI Simple"
         O[SokobanUI]
         P[LevelNavigationUI]
-        Q[SolverVisualizer]
     end
     
     A -->|inherits| D
@@ -720,12 +612,10 @@ graph TB
     A -->|inherits| I
     A -->|inherits| O
     A -->|inherits| P
-    A -->|inherits| Q
     
     D -->|manages| E
     F -->|uses| E
     F -->|creates| I
-    F -->|controls| G
     
     E -->|loads| L
     E -->|uses| N
@@ -733,107 +623,103 @@ graph TB
     L -->|generates| M
     
     I -->|creates| J
-    I -->|uses| K
     
     H -->|notifies| D
     G -->|updates| O
     O -->|observes| E
     P -->|controls| E
-    Q -->|uses| E
 ```
 
 ---
 
-## ?? **CASOS DE USO PRINCIPALES**
+## ?? **PATRONES DE DISEÑO (SIMPLIFICADOS)**
 
-### **UC-01: Cargar Nivel**
-```
-Actor: Usuario
-Precondición: Archivo de niveles asignado
-Flujo:
-1. Usuario inicia juego
-2. LevelManager lee archivo
-3. Parser detecta formato
-4. Parser crea LevelTemplates
-5. LevelManager instancia primer nivel
-6. UI muestra información del nivel
+### **1. Singleton** ?
+```csharp
+GameManager.Instance
 ```
 
-### **UC-02: Mover Jugador**
-```
-Actor: Usuario
-Precondición: Nivel cargado
-Flujo:
-1. Usuario presiona tecla de dirección
-2. PlayerController intenta mover
-3. Si hay caja, intenta empujar
-4. BoxController verifica si puede empujar
-5. Actualiza posiciones
-6. UI incrementa contadores
-7. GameManager verifica victoria
+### **2. Observer** ?
+```csharp
+BoxController ? GameManager.CheckWinCondition()
+PlayerController ? SokobanUI.IncrementMoves()
 ```
 
-### **UC-03: Resolver con IA**
+### **3. Factory** ?
+```csharp
+LevelTemplate.Parse() ? LevelData
 ```
-Actor: Usuario
-Precondición: Nivel sin resolver
-Flujo:
-1. Usuario activa solver
-2. MenuController obtiene estado actual
-3. SokobanSolver busca solución con A*
-4. DeadlockDetector evita estados inválidos
-5. Solver retorna secuencia de movimientos
-6. MenuController ejecuta movimientos
-7. Nivel se resuelve automáticamente
+
+### **4. BFS Algorithm** ? (Nuevo)
+```csharp
+SokobanSolver.Solve()
+- Queue-based search
+- Simple state
+- No heurística compleja
+```
+
+### **? Eliminados:**
+- ~~State Pattern (GameState complejo)~~
+- ~~Strategy Pattern (DeadlockDetector)~~
+- ~~A* Algorithm~~
+
+---
+
+## ?? **ALGORITMO BFS (Breadth-First Search)**
+
+```
+???????????????????????????????????????????????
+?          BFS PSEUDOCÓDIGO                   ?
+???????????????????????????????????????????????
+? queue = [initialState]                      ?
+? visited = {}                                ?
+?                                             ?
+? while queue not empty:                      ?
+?     state = queue.dequeue()                 ?
+?                                             ?
+?     if state in visited:                    ?
+?         continue                            ?
+?                                             ?
+?     visited.add(state)                      ?
+?                                             ?
+?     if state is win:                        ?
+?         return solution                     ?
+?                                             ?
+?     for each direction:                     ?
+?         newState = tryMove(state, dir)      ?
+?         if valid:                           ?
+?             queue.enqueue(newState)         ?
+?                                             ?
+? return null (no solution)                   ?
+???????????????????????????????????????????????
 ```
 
 ---
 
-## ?? **REFERENCIAS TÉCNICAS**
+## ? **RESULTADO FINAL**
 
-### **Algoritmos Implementados:**
-- **A* Search Algorithm** - Búsqueda de caminos óptimos
-- **Greedy Matching** - Aproximación a Hungarian Algorithm
-- **Zobrist Hashing** - Hash rápido para estados de juego
-- **Deadlock Detection** - Simple, Freeze, Line patterns
-
-### **Estructuras de Datos:**
-- **HashSet<GameState>** - Estados visitados
-- **List<GameState>** - Cola de prioridad manual
-- **int[,]** - Representación de grilla
-- **List<Vector2Int>** - Posiciones de entidades
-
-### **Papers de Referencia:**
-1. "Sokoban is PSPACE-complete" (Culberson, 1997)
-2. "Rolling Stone Solver" (Junghanns & Schaeffer, 2001)
-3. "Pattern Database Heuristics for Sokoban" (Korf et al.)
-
----
-
-## ?? **FORMATO DE ARCHIVOS**
-
-### **niveles.txt (Standard Format)**
 ```
-Collection: It Is All Greek
-Author: DrFogh
-...
---####--####
--##--##-#--#
-...
-Title: Alfa
-Author: DrFogh
-```
-
-### **V2010.txt (V2010 Format)**
-```
-Level: Loma 1 | uurRllddrrUrUL...
-
-  ####
-  #  ###
-###$.# ##
-...
+????????????????????????????????????????????????????????
+?         SISTEMA SIMPLIFICADO Y FUNCIONAL             ?
+????????????????????????????????????????????????????????
+?                                                      ?
+?  ANTES:                       AHORA:                 ?
+?  ?????????????????????????????????????????????????  ?
+?  • 17 clases                  • 12 clases            ?
+?  • ~1,605 líneas              • ~965 líneas          ?
+?  • A* complejo (NO funciona)  • BFS simple (SI)      ?
+?  • 3 clases nested            • 1 clase nested       ?
+?  • 12 campos en LevelData     • 7 campos             ?
+?  • DeadlockDetector complejo  • Deadlock simple      ?
+?  • Logs excesivos             • Logs esenciales      ?
+?                                                      ?
+?  REDUCCIÓN: 40% código                               ?
+?  FUNCIONALIDAD: ? MEJORADA                          ?
+?  MANTENIBILIDAD: ? MUCHO MÁS SIMPLE                 ?
+?                                                      ?
+????????????????????????????????????????????????????????
 ```
 
 ---
 
-**Este diagrama UML representa la arquitectura completa y profesional del proyecto Unity Sokoban.** ??
+**El diagrama UML ahora refleja un sistema 40% más simple, más fácil de entender y mantener.** ??

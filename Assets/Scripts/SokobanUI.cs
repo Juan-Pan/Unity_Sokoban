@@ -2,7 +2,7 @@ using UnityEngine;
 using TMPro;
 
 /// <summary>
-/// UI Controller para mostrar información del solver y estadísticas del nivel
+/// UI Controller simple para Sokoban
 /// </summary>
 public class SokobanUI : MonoBehaviour
 {
@@ -10,7 +10,7 @@ public class SokobanUI : MonoBehaviour
     public TextMeshProUGUI pushesText;
     public TextMeshProUGUI boxesOnGoalText;
     public TextMeshProUGUI levelStatusText;
-    public TextMeshProUGUI levelInfoText; // Nuevo: muestra nombre y número del nivel
+    public TextMeshProUGUI levelInfoText;
     
     private int totalMoves = 0;
     private int totalPushes = 0;
@@ -36,9 +36,7 @@ public class SokobanUI : MonoBehaviour
         {
             var boxController = box.GetComponent<BoxController>();
             if (boxController != null && boxController.OnGoal)
-            {
                 boxesOnGoal++;
-            }
         }
 
         // Actualiza textos
@@ -49,18 +47,18 @@ public class SokobanUI : MonoBehaviour
             pushesText.text = $"Empujes: {totalPushes}";
         
         if (boxesOnGoalText != null)
-            boxesOnGoalText.text = $"Cajas en meta: {boxesOnGoal}/{boxes.Length}";
+            boxesOnGoalText.text = $"Cajas: {boxesOnGoal}/{boxes.Length}";
         
-        // Información del nivel
+        // Info del nivel (SIN difficulty)
         if (levelInfoText != null && levelManager != null)
         {
-            levelInfoText.text = $"Nivel {levelManager.GetCurrentLevelIndex() + 1}/{levelManager.GetTotalLevelCount()}: {levelManager.GetCurrentLevelName()} ({levelManager.GetCurrentLevelDifficulty()})";
+            levelInfoText.text = $"Nivel {levelManager.GetCurrentLevelIndex() + 1}/{levelManager.GetTotalLevelCount()}: {levelManager.GetCurrentLevelName()}";
         }
         
         if (levelStatusText != null)
         {
             if (boxesOnGoal == boxes.Length && boxes.Length > 0)
-                levelStatusText.text = "¡Nivel completado!";
+                levelStatusText.text = "¡Completado!";
             else
                 levelStatusText.text = "Jugando...";
         }
@@ -80,13 +78,5 @@ public class SokobanUI : MonoBehaviour
     {
         totalMoves = 0;
         totalPushes = 0;
-    }
-
-    public void ShowSolverInfo(int moves, int pushes, int iterations)
-    {
-        if (levelStatusText != null)
-        {
-            levelStatusText.text = $"Solver: {moves} movimientos, {pushes} empujes, {iterations} iteraciones";
-        }
     }
 }

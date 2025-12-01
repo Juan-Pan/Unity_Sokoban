@@ -2,8 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 
 /// <summary>
-/// Gestiona la colección de niveles pre-diseñados desde archivo
-/// Carga ÚNICAMENTE los niveles del archivo niveles.txt
+/// Gestiona niveles de Sokoban desde archivo
 /// </summary>
 public class LevelManager : MonoBehaviour
 {
@@ -12,277 +11,132 @@ public class LevelManager : MonoBehaviour
     public GameObject playerPrefab;
     public GameObject boxPrefab;
     public GameObject goalPrefab;
-    public GameObject floorPrefab; // Opcional: para visualizar el suelo
+    public GameObject floorPrefab;
     
     [Header("Configuración")]
     public float cellSize = 1f;
     
-    [Header("Archivo de Niveles")]
-    [Tooltip("Arrastra aquí el archivo niveles.txt desde Assets/Scripts/")]
-    public TextAsset levelFileAsset; // ? SOLO ESTE CAMPO ES NECESARIO
+    [Header("Archivo")]
+    public TextAsset levelFileAsset;
     
-    private List<LevelTemplate> allLevels = new List<LevelTemplate>();
-    private int currentLevelIndex = 0;
-    private LevelData currentLevel;
-    private List<GameObject> spawnedObjects = new List<GameObject>();
+    private List<LevelTemplate> levels = new List<LevelTemplate>();
+    private int currentIndex = 0;
+    private LevelData current;
+    private List<GameObject> objects = new List<GameObject>();
 
     private void Awake()
     {
-        // Cargar niveles SOLO desde el archivo
-        LoadLevelsFromFile();
+        if (levelFileAsset == null)
+        {
+            Debug.LogError("No hay archivo asignado");
+            return;
+        }
+
+        levels = SokobanLevelParser.ParseFile(levelFileAsset);
+        Debug.Log($"Cargados {levels.Count} niveles");
     }
 
     private void Start()
     {
-        // Cargar el primer nivel si hay niveles cargados
-        if (allLevels.Count > 0)
-        {
+        if (levels.Count > 0)
             LoadLevel(0);
-        }
-        else
-        {
-            Debug.LogError("? NO SE CARGARON NIVELES. Verifica que 'levelFileAsset' esté asignado en el Inspector.");
-        }
     }
 
-    /// <summary>
-    /// Carga niveles ÚNICAMENTE desde el archivo niveles.txt
-    /// </summary>
-    private void LoadLevelsFromFile()
+    public void LoadLevel(int index)
     {
-        // Verifica que el archivo esté asignado
-        if (levelFileAsset == null)
+        if (index < 0 || index >= levels.Count)
         {
-            Debug.LogError("? ERROR: No hay archivo de niveles asignado.");
-            Debug.LogError("   Solución: Arrastra 'niveles.txt' al campo 'Level File Asset' en el Inspector del LevelManager");
+            Debug.LogError($"Índice inválido: {index}");
             return;
         }
 
-        Debug.Log($"?? Leyendo niveles desde: {levelFileAsset.name}");
-        
-        // Parsear el archivo
-        List<LevelTemplate> loadedLevels = SokobanLevelParser.ParseLevelResource(levelFileAsset);
-        
-        if (loadedLevels == null || loadedLevels.Count == 0)
+        currentIndex = index;
+        current = levels[index].Parse();
+
+        if (current == null)
         {
-            Debug.LogError("? No se encontraron niveles en el archivo");
+            Debug.LogError("Error parseando nivel");
             return;
         }
 
-        Debug.Log($"?? Encontrados {loadedLevels.Count} niveles en el archivo");
+        Instantiate();
+        CenterCamera();
+        
+        Debug.Log($"Nivel {index + 1}/{levels.Count}: {current.name}");
+    }
 
-        // Validar y agregar solo niveles válidos
-        int validCount = 0;
-        int invalidCount = 0;
+    public void LoadNextLevel() => LoadLevel((currentIndex + 1) % levels.Count);
+    public void LoadPreviousLevel() => LoadLevel(currentIndex > 0 ? currentIndex - 1 : levels.Count - 1);
+    public void ReloadCurrentLevel() => LoadLevel(currentIndex);
 
-        foreach (var level in loadedLevels)
+    private void Instantiate()
+    {
+        Clear();
+
+        // Paredes y suelo
+        for (int y = 0; y < current.height; y++)
         {
-            if (SokobanLevelParser.ValidateLevel(level))
+            for (int x = 0; x < current.width; x++)
             {
-                allLevels.Add(level);
-                validCount++;
-            }
-            else
-            {
-                Debug.LogWarning($"?? Nivel '{level.levelName}' omitido (no pasó validación)");
-                invalidCount++;
-            }
-        }
-
-        // Reporte final
-       
-        Debug.Log($"? NIVELES CARGADOS: {validCount}/{loadedLevels.Count}");
-        if (invalidCount > 0)
-        {
-            Debug.LogWarning($"?? Niveles omitidos: {invalidCount}");
-        }
-    }
-
-    /// <summary>
-    /// Carga un nivel por índice (0-34 para 35 niveles)
-    /// </summary>
-    public void LoadLevel(int levelIndex)
-    {
-        if (allLevels.Count == 0)
-        {
-            Debug.LogError("? No hay niveles cargados");
-            return;
-        }
-
-        if (levelIndex < 0 || levelIndex >= allLevels.Count)
-        {
-            Debug.LogError($"? Índice de nivel inválido: {levelIndex}");
-            Debug.LogError($"   Índices válidos: 0 a {allLevels.Count - 1}");
-            return;
-        }
-
-        currentLevelIndex = levelIndex;
-        var template = allLevels[levelIndex];
-        
-        Debug.Log($"???????????????????????????????????????????????????");
-        Debug.Log($"?? Cargando nivel {levelIndex + 1}/{allLevels.Count}: {template.levelName}");
-        
-        currentLevel = template.Parse();
-
-        if (currentLevel == null)
-        {
-            Debug.LogError($"? Error al parsear nivel: {template.levelName}");
-            return;
-        }
-
-        // Validar cajas vs metas
-        if (currentLevel.boxPositions.Count != currentLevel.goalPositions.Count)
-        {
-            Debug.LogError($"? ERROR en '{currentLevel.levelName}': " +
-                          $"{currentLevel.boxPositions.Count} cajas != {currentLevel.goalPositions.Count} metas");
-            return;
-        }
-
-        // Instanciar el nivel
-        InstantiateLevel();
-        CenterCameraOnLevel();
-        
-        Debug.Log($"? Nivel cargado: {currentLevel.levelName}");
-        Debug.Log($"   • Dificultad: {currentLevel.difficulty}");
-        Debug.Log($"   • Tamaño: {currentLevel.width} x {currentLevel.height}");
-        Debug.Log($"   • Cajas/Metas: {currentLevel.boxPositions.Count}");
-        Debug.Log($"   • Autor: {currentLevel.author}");
-        Debug.Log($"???????????????????????????????????????????????????");
-    }
-
-    /// <summary>
-    /// Carga el siguiente nivel
-    /// </summary>
-    public void LoadNextLevel()
-    {
-        if (allLevels.Count == 0) return;
-        
-        int nextIndex = (currentLevelIndex + 1) % allLevels.Count;
-        LoadLevel(nextIndex);
-    }
-
-    /// <summary>
-    /// Carga el nivel anterior
-    /// </summary>
-    public void LoadPreviousLevel()
-    {
-        if (allLevels.Count == 0) return;
-        
-        int prevIndex = currentLevelIndex - 1;
-        if (prevIndex < 0)
-            prevIndex = allLevels.Count - 1;
-        LoadLevel(prevIndex);
-    }
-
-    /// <summary>
-    /// Reinicia el nivel actual
-    /// </summary>
-    public void ReloadCurrentLevel()
-    {
-        LoadLevel(currentLevelIndex);
-    }
-
-    /// <summary>
-    /// Instancia el nivel en la escena
-    /// </summary>
-    private void InstantiateLevel()
-    {
-        // Limpia nivel anterior
-        ClearLevel();
-
-        if (currentLevel == null)
-            return;
-
-        for (int y = 0; y < currentLevel.height; y++)
-        {
-            for (int x = 0; x < currentLevel.width; x++)
-            {
-                Vector3 position = new Vector3(x * cellSize, 0, -y * cellSize);
+                Vector3 pos = new Vector3(x * cellSize, 0, -y * cellSize);
                 
-                // Instancia suelo (opcional)
-                if (floorPrefab != null && currentLevel.grid[y, x] != 1)
-                {
-                    var floor = Instantiate(floorPrefab, position, Quaternion.identity);
-                    spawnedObjects.Add(floor);
-                }
+                if (floorPrefab != null && current.grid[y, x] != 1)
+                    objects.Add(UnityEngine.Object.Instantiate(floorPrefab, pos, Quaternion.identity));
 
-                // Instancia paredes
-                if (currentLevel.grid[y, x] == 1)
-                {
-                    var wall = Instantiate(wallPrefab, position, Quaternion.identity);
-                    spawnedObjects.Add(wall);
-                }
+                if (current.grid[y, x] == 1)
+                    objects.Add(UnityEngine.Object.Instantiate(wallPrefab, pos, Quaternion.identity));
             }
         }
 
-        // Instancia metas
-        foreach (var goalPos in currentLevel.goalPositions)
+        // Metas
+        foreach (var g in current.goals)
         {
-            Vector3 position = new Vector3(goalPos.x * cellSize, 0, -goalPos.y * cellSize);
-            var goal = Instantiate(goalPrefab, position, Quaternion.identity);
-            spawnedObjects.Add(goal);
+            Vector3 pos = new Vector3(g.x * cellSize, 0, -g.y * cellSize);
+            objects.Add(UnityEngine.Object.Instantiate(goalPrefab, pos, Quaternion.identity));
         }
 
-        // Instancia cajas
-        foreach (var boxPos in currentLevel.boxPositions)
+        // Cajas
+        foreach (var b in current.boxes)
         {
-            Vector3 position = new Vector3(boxPos.x * cellSize, 0, -boxPos.y * cellSize);
-            var box = Instantiate(boxPrefab, position, Quaternion.identity);
-            spawnedObjects.Add(box);
+            Vector3 pos = new Vector3(b.x * cellSize, 0, -b.y * cellSize);
+            objects.Add(UnityEngine.Object.Instantiate(boxPrefab, pos, Quaternion.identity));
         }
 
-        // Instancia jugador
-        Vector3 playerPosition = new Vector3(
-            currentLevel.playerStart.x * cellSize, 
-            0, 
-            -currentLevel.playerStart.y * cellSize);
-        var player = Instantiate(playerPrefab, playerPosition, Quaternion.identity);
-        spawnedObjects.Add(player);
+        // Jugador
+        Vector3 pPos = new Vector3(current.player.x * cellSize, 0, -current.player.y * cellSize);
+        objects.Add(UnityEngine.Object.Instantiate(playerPrefab, pPos, Quaternion.identity));
     }
 
-    /// <summary>
-    /// Limpia todos los objetos del nivel
-    /// </summary>
-    private void ClearLevel()
+    private void Clear()
     {
-        foreach (var obj in spawnedObjects)
-        {
-            if (obj != null)
-                Destroy(obj);
-        }
-        spawnedObjects.Clear();
+        foreach (var obj in objects)
+            if (obj != null) Destroy(obj);
+        objects.Clear();
     }
 
-    /// <summary>
-    /// Centra la cámara en el nivel
-    /// </summary>
-    private void CenterCameraOnLevel()
+    private void CenterCamera()
     {
-        if (currentLevel == null || Camera.main == null)
-            return;
+        if (current == null || Camera.main == null) return;
 
-        Vector3 levelCenter = new Vector3(
-            (currentLevel.width - 1) * cellSize / 2f, 
+        Vector3 center = new Vector3(
+            (current.width - 1) * cellSize / 2f, 
             0, 
-            -(currentLevel.height - 1) * cellSize / 2f);
+            -(current.height - 1) * cellSize / 2f);
         
-        // Ajusta la altura de la cámara según el tamaño del nivel
-        float maxDimension = Mathf.Max(currentLevel.width, currentLevel.height);
-        float cameraHeight = Mathf.Max(10f, maxDimension * 0.8f);
+        float maxDim = Mathf.Max(current.width, current.height);
+        float height = Mathf.Max(10f, maxDim * 0.8f);
         
-        Camera.main.transform.position = levelCenter + new Vector3(0, cameraHeight, 0);
-        Camera.main.transform.LookAt(levelCenter);
+        Camera.main.transform.position = center + new Vector3(0, height, 0);
+        Camera.main.transform.LookAt(center);
     }
 
-    // ========== GETTERS ==========
-    
-    public LevelData GetCurrentLevel() => currentLevel;
-    public int[,] GetCurrentLevelData() => currentLevel?.grid;
-    public List<Vector2Int> GetGoalPositions() => currentLevel?.goalPositions;
-    public Vector2Int GetPlayerStartPosition() => currentLevel?.playerStart ?? Vector2Int.zero;
-    public List<Vector2Int> GetBoxStartPositions() => currentLevel?.boxPositions;
-    public int GetCurrentLevelIndex() => currentLevelIndex;
-    public int GetTotalLevelCount() => allLevels.Count;
-    public string GetCurrentLevelName() => currentLevel?.levelName ?? "Unknown";
-    public string GetCurrentLevelDifficulty() => currentLevel?.difficulty ?? "Unknown";
+    // Getters
+    public LevelData GetCurrentLevel() => current;
+    public int[,] GetCurrentLevelData() => current?.grid;
+    public List<Vector2Int> GetGoalPositions() => current?.goals;
+    public Vector2Int GetPlayerStartPosition() => current?.player ?? Vector2Int.zero;
+    public List<Vector2Int> GetBoxStartPositions() => current?.boxes;
+    public int GetCurrentLevelIndex() => currentIndex;
+    public int GetTotalLevelCount() => levels.Count;
+    public string GetCurrentLevelName() => current?.name ?? "Unknown";
 }

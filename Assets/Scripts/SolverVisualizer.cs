@@ -78,7 +78,7 @@ public class SolverVisualizer : MonoBehaviour
         }
 
         var solver = gameObject.AddComponent<SokobanSolver>();
-        solver.Initialize(levelData, goalPositions);
+        solver.Init(levelData, goalPositions); // ? CORREGIDO: Init en lugar de Initialize
         
         Debug.Log("Calculando solución...");
         var solution = solver.Solve(playerPos, boxPositions);
@@ -98,7 +98,7 @@ public class SolverVisualizer : MonoBehaviour
         Vector3 currentPos = player.transform.position;
         foreach (var move in solution)
         {
-            Vector3 movement = new Vector3(move.x, 0, -move.y) * levelManager.cellSize;
+            Vector3 movement = new Vector3(move.x, 0, move.y) * levelManager.cellSize;
             currentPos += movement;
             currentPath.Add(currentPos);
         }
